@@ -60,7 +60,7 @@ jobs:
             langs+=(c-cpp)
           fi
 
-          matrix=$(printf '%s\n' "${langs[@]-}" | sed '/^$/d' | jq -R . | jq -s .)
+          matrix=$(printf '%s\n' "${langs[@]-}" | sed '/^$/d' | jq -R . | jq -cs .)
           echo "matrix=${matrix}" >> "$GITHUB_OUTPUT"
 
           if [ "$matrix" = "[]" ]; then
