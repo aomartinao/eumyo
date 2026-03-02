@@ -32,6 +32,19 @@ pip install -e ".[dev]"
 
 Open `http://localhost:8000/docs` for the OpenAPI UI.
 
+## Swarm worktrees
+
+```bash
+# Bootstrap 7-agent worktrees
+./scripts/bootstrap_swarm_worktrees.sh
+
+# Check status
+./scripts/swarm_worktree_status.sh
+
+# Tear down
+./scripts/teardown_swarm_worktrees.sh
+```
+
 ## Branch policy note
 
 GitHub branch protection/rulesets for private repositories are not available on the current plan.

@@ -14,6 +14,26 @@ git worktree add ../eumyo-api codex/EUMYO-129-public-api-v1
 git worktree add ../eumyo-frontend codex/EUMYO-134-map-markers
 ```
 
+## Swarm scripts (7-agent setup)
+Use these scripts to bootstrap and manage dedicated worktrees for:
+`orchestrator`, `ingestion`, `nlp-data`, `geo-dedup`, `api-search`, `frontend`, `ops-qa`.
+
+```bash
+# Create all worktrees with default branch naming (codex/swarm-<agent>)
+./scripts/bootstrap_swarm_worktrees.sh
+
+# Override specific agent branches with Linear issue branches
+./scripts/bootstrap_swarm_worktrees.sh \
+  --agent-branch api-search=codex/EUMYO-129-public-api-v1 \
+  --agent-branch frontend=codex/EUMYO-134-map-markers
+
+# Show branch + dirty state across swarm worktrees
+./scripts/swarm_worktree_status.sh
+
+# Remove worktrees (and optionally delete local swarm branches)
+./scripts/teardown_swarm_worktrees.sh --delete-branches
+```
+
 ## PR policy
 - One PR per Linear issue.
 - Required PR title prefix: `<LINEAR-ID>: <summary>`.
