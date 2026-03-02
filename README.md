@@ -20,3 +20,19 @@ AI-powered opportunity landscape mapping for youth opportunities across Europe.
 ```
 
 This initializes git (if needed), creates a private GitHub repository, sets `origin`, and pushes `main`.
+
+## API local run
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev]"
+./scripts/dev_api.sh
+```
+
+Open `http://localhost:8000/docs` for the OpenAPI UI.
+
+## Branch policy note
+
+GitHub branch protection/rulesets for private repositories are not available on the current plan.
+Use PR-only flow with `codex/*` branches and keep `main` pushes restricted by team practice.

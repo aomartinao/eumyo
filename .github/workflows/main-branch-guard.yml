@@ -1,0 +1,20 @@
+name: Main Branch Guard
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  warn-on-direct-main-push:
+    name: Warn on Direct Push to main
+    runs-on: ubuntu-latest
+    steps:
+      - name: Explain limitation and expected flow
+        run: |
+          echo "Direct push detected on main."
+          echo "This repository cannot enforce branch protection on the current GitHub plan for private repos."
+          echo "Use PR-based workflow with codex/* branches and approvals."

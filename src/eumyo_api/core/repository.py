@@ -1,0 +1,71 @@
+from __future__ import annotations
+
+from typing import Iterable
+
+from eumyo_api.core.models import Opportunity, OpportunityType
+
+SEED_OPPORTUNITIES: list[Opportunity] = [
+    Opportunity(
+        id="opp-001",
+        title="European Youth Tech Hack 2026",
+        summary="Pan-European student hackathon focused on climate tech prototypes.",
+        source_url="https://example.org/hackathon",
+        opportunity_type=OpportunityType.HACKATHON,
+        country_code="DE",
+        city="Berlin",
+        min_age=16,
+        max_age=26,
+        quality_score=0.91,
+    ),
+    Opportunity(
+        id="opp-002",
+        title="STEM Innovators Mentoring Cohort",
+        summary="Mentoring program connecting young founders with research mentors.",
+        source_url="https://example.org/mentoring",
+        opportunity_type=OpportunityType.MENTORING,
+        country_code="CZ",
+        city="Prague",
+        min_age=15,
+        max_age=30,
+        quality_score=0.88,
+    ),
+]
+
+
+def list_opportunities(
+    opportunity_type: OpportunityType | None = None,
+    country_code: str | None = None,
+    min_age: int | None = None,
+    max_age: int | None = None,
+) -> list[Opportunity]:
+    items: Iterable[Opportunity] = SEED_OPPORTUNITIES
+
+    if opportunity_type is not None:
+        items = (item for item in items if item.opportunity_type == opportunity_type)
+
+    if country_code is not None:
+        normalized = country_code.upper()
+        items = (item for item in items if item.country_code.upper() == normalized)
+
+    if min_age is not None:
+        items = (
+            item
+            for item in items
+            if item.max_age is None or item.max_age >= min_age
+        )
+
+    if max_age is not None:
+        items = (
+            item
+            for item in items
+            if item.min_age is None or item.min_age <= max_age
+        )
+
+    return list(items)
+
+
+def get_opportunity(opportunity_id: str) -> Opportunity | None:
+    for item in SEED_OPPORTUNITIES:
+        if item.id == opportunity_id:
+            return item
+    return None
