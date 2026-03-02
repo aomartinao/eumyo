@@ -26,8 +26,6 @@ jobs:
 
       - name: Lint Markdown
         uses: DavidAnson/markdownlint-cli2-action@v9
-        with:
-          config: .markdownlint.json
 
       - name: Lint YAML
         uses: ibiqlik/action-yamllint@v3
