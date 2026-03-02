@@ -14,8 +14,18 @@ permissions:
   security-events: write
 
 jobs:
+  skip-private-repo:
+    name: Skip CodeQL on Private Repo
+    if: ${{ github.event.repository.private == true }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Explain skip reason
+        run: |
+          echo "CodeQL is skipped because code scanning is not enabled for this private repository plan."
+
   detect-languages:
     name: Detect Languages
+    if: ${{ github.event.repository.private == false }}
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.detect.outputs.matrix }}
