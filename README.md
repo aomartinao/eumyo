@@ -9,6 +9,9 @@ AI-powered opportunity landscape mapping for youth opportunities across Europe.
 - `templates/handoff-template.md`: Required handoff format between agents.
 - `templates/issue-template.md`: Linear issue implementation checklist.
 - `scripts/bootstrap_private_repo.sh`: Private GitHub repo bootstrap helper.
+- `.github/workflows/`: CI, security scanning, and CodeQL workflows.
+- `.github/CODEOWNERS`: Default code ownership and review routing.
+- `.github/pull_request_template.md`: PR checklist with quality and security gates.
 
 ## Quick start
 

@@ -1,0 +1,97 @@
+name: CodeQL
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  schedule:
+    - cron: '0 4 * * 1'
+
+permissions:
+  actions: read
+  contents: read
+  security-events: write
+
+jobs:
+  detect-languages:
+    name: Detect Languages
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.detect.outputs.matrix }}
+      has_languages: ${{ steps.detect.outputs.has_languages }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Detect supported languages
+        id: detect
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          langs=()
+
+          if git ls-files '*.js' '*.jsx' '*.ts' '*.tsx' | grep -q .; then
+            langs+=(javascript-typescript)
+          fi
+
+          if git ls-files '*.py' | grep -q .; then
+            langs+=(python)
+          fi
+
+          if git ls-files '*.go' | grep -q .; then
+            langs+=(go)
+          fi
+
+          if git ls-files '*.java' '*.kt' | grep -q .; then
+            langs+=(java-kotlin)
+          fi
+
+          if git ls-files '*.rb' | grep -q .; then
+            langs+=(ruby)
+          fi
+
+          if git ls-files '*.cs' | grep -q .; then
+            langs+=(csharp)
+          fi
+
+          if git ls-files '*.c' '*.cc' '*.cpp' '*.cxx' '*.h' '*.hpp' | grep -q .; then
+            langs+=(c-cpp)
+          fi
+
+          matrix=$(printf '%s\n' "${langs[@]-}" | sed '/^$/d' | jq -R . | jq -s .)
+          echo "matrix=${matrix}" >> "$GITHUB_OUTPUT"
+
+          if [ "$matrix" = "[]" ]; then
+            echo "has_languages=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_languages=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    needs: detect-languages
+    if: needs.detect-languages.outputs.has_languages == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        language: ${{ fromJson(needs.detect-languages.outputs.matrix) }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: ${{ matrix.language }}
+
+      - name: Autobuild
+        uses: github/codeql-action/autobuild@v3
+
+      - name: Run CodeQL Analysis
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: '/language:${{ matrix.language }}'
