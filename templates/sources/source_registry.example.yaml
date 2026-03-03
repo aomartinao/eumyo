@@ -1,0 +1,17 @@
+version: 1
+sources:
+  - key: eu-youth-hacks
+    name: EU Youth Hacks
+    homepage_url: https://example.org
+    language_code: en
+    country_code: DE
+    crawl_mode: static
+    crawl_cadence_hours: 24
+    start_urls:
+      - https://example.org/opportunities
+    allow_domains:
+      - example.org
+    deny_url_patterns:
+      - "/privacy"
+      - "/terms"
+    notes: Pilot source for hackathon opportunities.
