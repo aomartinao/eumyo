@@ -1,0 +1,23 @@
+groups:
+  - name: eumyo-quality
+    interval: 1m
+    rules:
+      - alert: EumyoFreshnessSlaBreached
+        expr: eumyo_quality_freshness_ratio < 0.90
+        for: 15m
+        labels:
+          severity: warning
+          service: quality
+        annotations:
+          summary: "EUMYO freshness SLA breached"
+          description: "Freshness ratio is below 90% for 15 minutes."
+
+      - alert: EumyoCompletenessSlaBreached
+        expr: eumyo_quality_completeness_ratio < 0.95
+        for: 15m
+        labels:
+          severity: warning
+          service: quality
+        annotations:
+          summary: "EUMYO completeness SLA breached"
+          description: "Completeness ratio is below 95% for 15 minutes."
