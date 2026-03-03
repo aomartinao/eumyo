@@ -10,3 +10,5 @@ npm run dev
 ```
 
 Open `http://localhost:3000`.
+
+For API testing GUI, open `http://localhost:3000/mvp-test`.

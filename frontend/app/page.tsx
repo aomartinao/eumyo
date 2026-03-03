@@ -236,6 +236,9 @@ export default function HomePage() {
           Discover STEM, innovation, and entrepreneurship opportunities with fast filtering by type, place, eligibility,
           and timeline.
         </p>
+        <a className="mvp-link" href="/mvp-test">
+          Open MVP Test Console
+        </a>
       </header>
 
       <section className="filters" aria-label="Opportunity filters">
