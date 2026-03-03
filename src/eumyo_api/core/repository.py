@@ -69,3 +69,12 @@ def get_opportunity(opportunity_id: str) -> Opportunity | None:
         if item.id == opportunity_id:
             return item
     return None
+
+
+def list_available_filters() -> dict[str, list[str]]:
+    types = sorted({item.opportunity_type.value for item in SEED_OPPORTUNITIES})
+    countries = sorted({item.country_code for item in SEED_OPPORTUNITIES})
+    return {
+        "types": types,
+        "countries": countries,
+    }
