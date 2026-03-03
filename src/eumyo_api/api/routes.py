@@ -5,6 +5,7 @@ from pydantic import BaseModel
 
 from eumyo_api.core.models import Opportunity, OpportunityType
 from eumyo_api.core.repository import get_opportunity, list_available_filters, list_opportunities
+from eumyo_api.core.search import build_facets, search_opportunities
 
 router = APIRouter(prefix="/api/v1", tags=["opportunities"])
 
@@ -19,6 +20,12 @@ class OpportunityListResponse(BaseModel):
 class OpportunityFiltersResponse(BaseModel):
     types: list[str]
     countries: list[str]
+
+
+class OpportunitySearchResponse(BaseModel):
+    items: list[Opportunity]
+    total: int
+    facets: dict[str, dict[str, int]]
 
 
 @router.get("/opportunities", response_model=OpportunityListResponse)
@@ -49,6 +56,25 @@ def read_opportunities(
 def read_opportunity_filters() -> OpportunityFiltersResponse:
     filters = list_available_filters()
     return OpportunityFiltersResponse(**filters)
+
+
+@router.get("/opportunities/search", response_model=OpportunitySearchResponse)
+def search_opportunities_route(
+    q: str | None = Query(default=None),
+    country_code: str | None = Query(default=None, alias="country"),
+    opportunity_type: str | None = Query(default=None, alias="type"),
+) -> OpportunitySearchResponse:
+    results = search_opportunities(
+        query=q,
+        country_code=country_code,
+        opportunity_type=opportunity_type,
+    )
+
+    return OpportunitySearchResponse(
+        items=results,
+        total=len(results),
+        facets=build_facets(results),
+    )
 
 
 @router.get("/opportunities/{opportunity_id}", response_model=Opportunity)
