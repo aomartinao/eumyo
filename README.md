@@ -32,6 +32,15 @@ pip install -e ".[dev]"
 
 Open `http://localhost:8000/docs` for the OpenAPI UI.
 
+## End-to-end pipeline run
+
+```bash
+source .venv/bin/activate
+./scripts/run_pipeline_once.py https://example.org --max-links 20 --country CZ --city Prague
+```
+
+If `DATABASE_URL` is set, pipeline outputs are upserted into Postgres; otherwise it uses an in-memory sink.
+
 ## Swarm worktrees
 
 ```bash

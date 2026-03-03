@@ -67,5 +67,26 @@ class ReviewQueue:
         item.reviewed_at = datetime.now(UTC)
         return item
 
+    def enqueue(self, source_url: str, reason: str, payload_summary: str) -> ReviewItem:
+        item_id = self._next_item_id()
+        item = ReviewItem(
+            id=item_id,
+            source_url=source_url,
+            reason=reason,
+            payload_summary=payload_summary,
+        )
+        self._items[item_id] = item
+        return item
+
+    def _next_item_id(self) -> str:
+        max_seen = 0
+        for key in self._items:
+            if key.startswith("rq-"):
+                try:
+                    max_seen = max(max_seen, int(key.split("-")[1]))
+                except ValueError:
+                    continue
+        return f"rq-{max_seen + 1:03d}"
+
 
 review_queue = ReviewQueue()
