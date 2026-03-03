@@ -1,0 +1,91 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from hashlib import sha256
+from html.parser import HTMLParser
+from typing import Callable
+from urllib.parse import urljoin, urlparse
+
+import httpx
+
+
+@dataclass
+class CrawlResult:
+    source_url: str
+    fetched_at: datetime
+    http_status: int
+    checksum: str
+    discovered_links: list[str]
+
+
+class _AnchorParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.links: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag != "a":
+            return
+        for key, value in attrs:
+            if key == "href" and value:
+                self.links.append(value)
+
+
+def normalize_source_url(url: str) -> str:
+    parsed = urlparse(url)
+    if parsed.scheme not in {"http", "https"}:
+        raise ValueError(f"Unsupported scheme in source URL: {url}")
+    if not parsed.netloc:
+        raise ValueError(f"Invalid source URL: {url}")
+    return parsed.geturl().rstrip("/")
+
+
+def extract_candidate_links(base_url: str, html: str, max_links: int = 100) -> list[str]:
+    parser = _AnchorParser()
+    parser.feed(html)
+
+    deduped: list[str] = []
+    seen: set[str] = set()
+
+    for link in parser.links:
+        full = urljoin(base_url + "/", link).rstrip("/")
+        parsed = urlparse(full)
+
+        if parsed.scheme not in {"http", "https"}:
+            continue
+
+        if full in seen:
+            continue
+
+        seen.add(full)
+        deduped.append(full)
+
+        if len(deduped) >= max_links:
+            break
+
+    return deduped
+
+
+def crawl_source(
+    source_url: str,
+    fetcher: Callable[[str], httpx.Response] | None = None,
+) -> CrawlResult:
+    normalized_source = normalize_source_url(source_url)
+
+    if fetcher is None:
+        with httpx.Client(timeout=20.0, follow_redirects=True) as client:
+            response = client.get(normalized_source)
+    else:
+        response = fetcher(normalized_source)
+
+    response.raise_for_status()
+    body = response.text
+
+    return CrawlResult(
+        source_url=normalized_source,
+        fetched_at=datetime.now(UTC),
+        http_status=response.status_code,
+        checksum=sha256(body.encode("utf-8")).hexdigest(),
+        discovered_links=extract_candidate_links(normalized_source, body),
+    )
