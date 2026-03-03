@@ -1,0 +1,32 @@
+.PHONY: help setup test lint security run-api swarm-status
+
+help:
+	@echo "Targets:"
+	@echo "  setup         Create venv and install dev dependencies"
+	@echo "  test          Run test suite"
+	@echo "  lint          Run local lint checks"
+	@echo "  security      Run local security checks used in CI"
+	@echo "  run-api       Start local API server"
+	@echo "  swarm-status  Show branch/dirty status for all swarm worktrees"
+
+setup:
+	python3 -m venv .venv
+	. .venv/bin/activate && pip install -e ".[dev]"
+
+test:
+	. .venv/bin/activate && pytest
+
+lint:
+	@if command -v actionlint >/dev/null 2>&1; then actionlint; else echo "actionlint not installed"; fi
+	@if command -v yamllint >/dev/null 2>&1; then yamllint .; else echo "yamllint not installed"; fi
+	@if command -v markdownlint-cli2 >/dev/null 2>&1; then markdownlint-cli2 "**/*.md"; else echo "markdownlint-cli2 not installed"; fi
+
+security:
+	@if command -v gitleaks >/dev/null 2>&1; then gitleaks detect --source .; else echo "gitleaks not installed"; fi
+	@if command -v trivy >/dev/null 2>&1; then trivy fs --severity HIGH,CRITICAL .; else echo "trivy not installed"; fi
+
+run-api:
+	./scripts/dev_api.sh
+
+swarm-status:
+	./scripts/swarm_worktree_status.sh
