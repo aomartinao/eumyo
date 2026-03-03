@@ -1,0 +1,37 @@
+groups:
+  - name: eumyo-crawler
+    interval: 1m
+    rules:
+      - alert: EumyoCrawlerSuccessRateLow
+        expr: |
+          (
+            sum(rate(eumyo_crawler_jobs_total{status="success"}[15m])) /
+            clamp_min(sum(rate(eumyo_crawler_jobs_total[15m])), 0.001)
+          ) < 0.9
+        for: 10m
+        labels:
+          severity: warning
+          service: ingestion
+        annotations:
+          summary: "Crawler success rate below 90%"
+          description: "Crawler success ratio has dropped under 90% for 10 minutes."
+
+      - alert: EumyoCrawlerQueueBacklogHigh
+        expr: eumyo_crawler_queue_backlog > 500
+        for: 10m
+        labels:
+          severity: warning
+          service: ingestion
+        annotations:
+          summary: "Crawler queue backlog high"
+          description: "Crawler backlog is above 500 jobs for 10 minutes."
+
+      - alert: EumyoCrawlerStaleSources
+        expr: eumyo_crawler_stale_sources > 25
+        for: 20m
+        labels:
+          severity: critical
+          service: ingestion
+        annotations:
+          summary: "Too many stale sources"
+          description: "More than 25 sources have not been refreshed within SLA."
