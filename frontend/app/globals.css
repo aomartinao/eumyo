@@ -63,6 +63,13 @@ body {
   border-radius: 999px;
   padding: 0.45rem 0.85rem;
   font: inherit;
+  cursor: pointer;
+}
+
+.chip-active {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
 }
 
 .grid {
@@ -87,28 +94,40 @@ body {
   min-height: 420px;
   border-radius: 14px;
   border: 1px dashed #c9c2b5;
-  background: linear-gradient(165deg, #f7f0df 0%, #f3ebdb 100%);
+  background:
+    linear-gradient(165deg, #f7f0df 0%, #f3ebdb 100%),
+    repeating-linear-gradient(
+      to right,
+      rgba(15, 23, 32, 0.04) 0,
+      rgba(15, 23, 32, 0.04) 1px,
+      transparent 1px,
+      transparent 40px
+    );
   overflow: hidden;
 }
 
-.pulse {
+.map-marker {
   position: absolute;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  border: none;
   background: var(--accent);
   box-shadow: 0 0 0 0 rgba(211, 75, 49, 0.7);
-  animation: pulse 2.2s infinite;
+  animation: pulse 2.1s infinite;
+  cursor: pointer;
 }
 
-.p1 { top: 32%; left: 38%; }
-.p2 { top: 44%; left: 56%; animation-delay: 0.3s; }
-.p3 { top: 25%; left: 64%; animation-delay: 0.7s; }
-.p4 { top: 52%; left: 28%; animation-delay: 1.1s; }
+.map-marker-active {
+  width: 18px;
+  height: 18px;
+  box-shadow: 0 0 0 8px rgba(211, 75, 49, 0.25);
+}
 
 @keyframes pulse {
   to {
-    box-shadow: 0 0 0 22px rgba(211, 75, 49, 0);
+    box-shadow: 0 0 0 20px rgba(211, 75, 49, 0);
   }
 }
 
@@ -122,9 +141,36 @@ body {
   padding: 1rem 1.1rem;
 }
 
-.list-panel h2 {
+.list-panel h2,
+.list-panel h3 {
   margin-top: 0;
   font-size: 1.1rem;
+}
+
+.selected-card {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  padding: 0.8rem;
+  margin-bottom: 1rem;
+}
+
+.selected-card strong,
+.selected-card span,
+.selected-card em {
+  display: block;
+}
+
+.selected-card span {
+  color: var(--muted);
+  margin-top: 0.2rem;
+}
+
+.selected-card em {
+  margin-top: 0.4rem;
+  color: var(--accent);
+  font-style: normal;
+  font-weight: 600;
 }
 
 .list-panel ul {
@@ -135,19 +181,23 @@ body {
   gap: 0.65rem;
 }
 
-.list-panel li {
+.list-row {
+  width: 100%;
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 0.75rem;
   background: #fff;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
 }
 
-.list-panel strong,
-.list-panel span {
+.list-row strong,
+.list-row span {
   display: block;
 }
 
-.list-panel span {
+.list-row span {
   color: var(--muted);
   margin-top: 0.2rem;
   font-size: 0.9rem;
