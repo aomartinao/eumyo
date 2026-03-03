@@ -29,4 +29,13 @@ run-api:
 	./scripts/dev_api.sh
 
 swarm-status:
+
+infra-up:
+	docker compose up -d
+
+infra-down:
+	docker compose down
+
+infra-logs:
+	docker compose logs -f --tail=100
 	./scripts/swarm_worktree_status.sh
