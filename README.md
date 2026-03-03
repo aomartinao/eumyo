@@ -41,6 +41,19 @@ source .venv/bin/activate
 
 If `DATABASE_URL` is set, pipeline outputs are upserted into Postgres; otherwise it uses an in-memory sink.
 
+## Admin API auth
+
+Admin review endpoints under `/api/v1/admin/review-items` require bearer auth.
+
+Set tokens in `.env`:
+
+```bash
+EUMYO_API_TOKENS=admin-token:admin,reviewer-token:reviewer
+```
+
+- `reviewer` can list review items.
+- `admin` can list, approve, and reject review items.
+
 ## Swarm worktrees
 
 ```bash
