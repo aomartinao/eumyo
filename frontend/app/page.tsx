@@ -1,6 +1,38 @@
-const filters = ["Hackathons", "Mentoring", "Grants", "Courses", "Conferences", "Ages 16-26", "Remote"];
+"use client";
+
+import { useMemo, useState } from "react";
+
+type Marker = {
+  id: string;
+  title: string;
+  location: string;
+  type: string;
+  x: number;
+  y: number;
+};
+
+const allMarkers: Marker[] = [
+  { id: "opp-001", title: "European Youth Tech Hack 2026", location: "Berlin, Germany", type: "Hackathons", x: 42, y: 38 },
+  { id: "opp-002", title: "STEM Innovators Mentoring Cohort", location: "Prague, Czechia", type: "Mentoring", x: 50, y: 44 },
+  { id: "opp-003", title: "Climate Founders Seed Grant", location: "Remote, Europe-wide", type: "Grants", x: 58, y: 34 },
+  { id: "opp-004", title: "Founders Product Sprint", location: "Amsterdam, Netherlands", type: "Courses", x: 34, y: 31 }
+];
+
+const filters = ["All", "Hackathons", "Mentoring", "Grants", "Courses"];
 
 export default function HomePage() {
+  const [activeFilter, setActiveFilter] = useState<string>("All");
+  const [selectedId, setSelectedId] = useState<string>(allMarkers[0].id);
+
+  const visibleMarkers = useMemo(() => {
+    if (activeFilter === "All") {
+      return allMarkers;
+    }
+    return allMarkers.filter((marker) => marker.type === activeFilter);
+  }, [activeFilter]);
+
+  const selectedMarker = visibleMarkers.find((marker) => marker.id === selectedId) ?? visibleMarkers[0] ?? null;
+
   return (
     <main className="shell">
       <header className="hero">
@@ -14,38 +46,62 @@ export default function HomePage() {
 
       <section className="filters" aria-label="Opportunity filters">
         {filters.map((filter) => (
-          <button key={filter} className="chip" type="button">
+          <button
+            key={filter}
+            className={`chip ${filter === activeFilter ? "chip-active" : ""}`}
+            type="button"
+            onClick={() => {
+              setActiveFilter(filter);
+              const firstVisible = (filter === "All" ? allMarkers : allMarkers.filter((item) => item.type === filter))[0];
+              if (firstVisible) {
+                setSelectedId(firstVisible.id);
+              }
+            }}
+          >
             {filter}
           </button>
         ))}
       </section>
 
       <section className="grid">
-        <article className="panel map-panel" aria-label="Map preview">
-          <div className="map-canvas">
-            <div className="pulse p1" />
-            <div className="pulse p2" />
-            <div className="pulse p3" />
-            <div className="pulse p4" />
+        <article className="panel map-panel" aria-label="Interactive map preview">
+          <div className="map-canvas" role="application" aria-label="Opportunity map">
+            {visibleMarkers.map((marker) => (
+              <button
+                key={marker.id}
+                type="button"
+                className={`map-marker ${selectedMarker?.id === marker.id ? "map-marker-active" : ""}`}
+                style={{ left: `${marker.x}%`, top: `${marker.y}%` }}
+                onClick={() => setSelectedId(marker.id)}
+                aria-label={`${marker.title} in ${marker.location}`}
+              />
+            ))}
           </div>
-          <p className="caption">Interactive map canvas placeholder (Mapbox/Leaflet integration in next step).</p>
+          <p className="caption">Marker map preview. Next step wires this to live API and real basemap tiles.</p>
         </article>
 
-        <aside className="panel list-panel" aria-label="Opportunity list preview">
-          <h2>Live Opportunity Stream</h2>
+        <aside className="panel list-panel" aria-label="Opportunity details">
+          <h2>Selected Opportunity</h2>
+          {selectedMarker ? (
+            <div className="selected-card">
+              <strong>{selectedMarker.title}</strong>
+              <span>{selectedMarker.location}</span>
+              <em>{selectedMarker.type}</em>
+            </div>
+          ) : (
+            <p>No opportunity matches this filter.</p>
+          )}
+
+          <h3>Visible Results</h3>
           <ul>
-            <li>
-              <strong>European Youth Tech Hack 2026</strong>
-              <span>Berlin, Germany</span>
-            </li>
-            <li>
-              <strong>STEM Innovators Mentoring Cohort</strong>
-              <span>Prague, Czechia</span>
-            </li>
-            <li>
-              <strong>Climate Founders Seed Grant</strong>
-              <span>Remote, Europe-wide</span>
-            </li>
+            {visibleMarkers.map((marker) => (
+              <li key={marker.id}>
+                <button type="button" className="list-row" onClick={() => setSelectedId(marker.id)}>
+                  <strong>{marker.title}</strong>
+                  <span>{marker.location}</span>
+                </button>
+              </li>
+            ))}
           </ul>
         </aside>
       </section>
