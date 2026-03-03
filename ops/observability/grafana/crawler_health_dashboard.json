@@ -1,0 +1,76 @@
+{
+  "title": "EUMYO Crawler Health",
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": true,
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "Crawler Jobs / min",
+      "targets": [
+        {
+          "expr": "sum(rate(eumyo_crawler_jobs_total[5m])) * 60",
+          "legendFormat": "jobs/min"
+        }
+      ],
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0}
+    },
+    {
+      "type": "timeseries",
+      "title": "Success Rate",
+      "targets": [
+        {
+          "expr": "sum(rate(eumyo_crawler_jobs_total{status=\"success\"}[15m])) / clamp_min(sum(rate(eumyo_crawler_jobs_total[15m])), 0.001)",
+          "legendFormat": "success_rate"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1
+        }
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0}
+    },
+    {
+      "type": "stat",
+      "title": "Queue Backlog",
+      "targets": [
+        {
+          "expr": "eumyo_crawler_queue_backlog",
+          "legendFormat": "backlog"
+        }
+      ],
+      "gridPos": {"h": 6, "w": 8, "x": 0, "y": 8}
+    },
+    {
+      "type": "stat",
+      "title": "Stale Sources",
+      "targets": [
+        {
+          "expr": "eumyo_crawler_stale_sources",
+          "legendFormat": "stale"
+        }
+      ],
+      "gridPos": {"h": 6, "w": 8, "x": 8, "y": 8}
+    },
+    {
+      "type": "timeseries",
+      "title": "Crawl Duration p95",
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(eumyo_crawler_duration_seconds_bucket[10m])) by (le))",
+          "legendFormat": "p95"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        }
+      },
+      "gridPos": {"h": 6, "w": 8, "x": 16, "y": 8}
+    }
+  ]
+}
