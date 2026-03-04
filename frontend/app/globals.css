@@ -54,6 +54,67 @@ body {
   gap: 0.65rem;
   flex-wrap: wrap;
   margin: 1.4rem 0 1.8rem;
+  align-items: flex-end;
+}
+
+.filter-field {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.filter-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--muted);
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.section-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.help-tip {
+  position: relative;
+  display: inline-flex;
+  width: 1.05rem;
+  height: 1.05rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 1px solid #9fa9b3;
+  color: #415163;
+  font-size: 0.72rem;
+  line-height: 1;
+  background: #fff;
+  cursor: help;
+}
+
+.help-tip-popover {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  right: -6px;
+  width: 220px;
+  background: #15202a;
+  color: #f3f7fa;
+  border-radius: 8px;
+  padding: 0.5rem 0.55rem;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  opacity: 0;
+  transform: translateY(4px);
+  pointer-events: none;
+  transition: opacity 120ms ease, transform 120ms ease;
+  z-index: 8;
+}
+
+.help-tip:hover .help-tip-popover,
+.help-tip:focus .help-tip-popover {
+  opacity: 1;
+  transform: translateY(0);
 }
 
 .input {
@@ -102,6 +163,18 @@ body {
       transparent 40px
     );
   overflow: hidden;
+}
+
+.map-google-wrap {
+  min-height: 420px;
+  border-radius: 14px;
+  border: 1px solid #c9c2b5;
+  overflow: hidden;
+}
+
+.map-google {
+  min-height: 420px;
+  width: 100%;
 }
 
 .map-marker {
@@ -221,7 +294,9 @@ body {
     grid-template-columns: 1fr;
   }
 
-  .map-canvas {
+  .map-canvas,
+  .map-google-wrap,
+  .map-google {
     min-height: 320px;
   }
 }
