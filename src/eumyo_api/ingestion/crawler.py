@@ -9,6 +9,14 @@ from urllib.parse import urljoin, urlparse
 
 import httpx
 
+DEFAULT_REQUEST_HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+    ),
+    "Accept-Language": "en-US,en;q=0.9",
+}
+
 
 @dataclass
 class CrawlResult:
@@ -75,7 +83,7 @@ def crawl_source(
 
     if fetcher is None:
         with httpx.Client(timeout=20.0, follow_redirects=True) as client:
-            response = client.get(normalized_source)
+            response = client.get(normalized_source, headers=DEFAULT_REQUEST_HEADERS)
     else:
         response = fetcher(normalized_source)
 
