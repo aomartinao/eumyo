@@ -35,10 +35,10 @@ class PostgresRepository:
             COALESCE(quality_score, 0.0) AS quality_score
         FROM opportunities
         WHERE active_status = TRUE
-          AND (%(type)s IS NULL OR opportunity_type = %(type)s)
-          AND (%(country)s IS NULL OR country_code = %(country)s)
-          AND (%(min_age)s IS NULL OR max_age IS NULL OR max_age >= %(min_age)s)
-          AND (%(max_age)s IS NULL OR min_age IS NULL OR min_age <= %(max_age)s)
+          AND (%(type)s::text IS NULL OR opportunity_type = %(type)s::text)
+          AND (%(country)s::text IS NULL OR country_code = %(country)s::text)
+          AND (%(min_age)s::int IS NULL OR max_age IS NULL OR max_age >= %(min_age)s::int)
+          AND (%(max_age)s::int IS NULL OR min_age IS NULL OR min_age <= %(max_age)s::int)
         ORDER BY created_at DESC
         LIMIT 500
         """
