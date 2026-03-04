@@ -250,6 +250,19 @@ body {
   margin-top: 0.5rem;
 }
 
+.source-link {
+  display: inline-block;
+  margin-top: 0.7rem;
+  color: #0b4f6c;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.source-link:hover,
+.source-link:focus {
+  text-decoration: underline;
+}
+
 .list-panel ul {
   margin: 0;
   padding: 0;
@@ -267,6 +280,31 @@ body {
   text-align: left;
   font: inherit;
   cursor: pointer;
+}
+
+.list-row-wrap {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.5rem;
+  align-items: stretch;
+}
+
+.list-source-link {
+  align-self: center;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  color: #0b4f6c;
+  font-weight: 600;
+  padding: 0.45rem 0.65rem;
+  text-decoration: none;
+  line-height: 1;
+}
+
+.list-source-link:hover,
+.list-source-link:focus {
+  border-color: #0b4f6c;
+  text-decoration: underline;
 }
 
 .list-row strong,
