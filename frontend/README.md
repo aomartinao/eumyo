@@ -12,3 +12,6 @@ npm run dev
 Open `http://localhost:3000`.
 
 For API testing GUI, open `http://localhost:3000/mvp-test`.
+
+If admin actions return `Invalid bearer token`, start backend with `.env` loaded
+(for local defaults use `cp ../.env.example ../.env` and run `make dev-mvp` from repo root).
