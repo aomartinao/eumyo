@@ -48,6 +48,12 @@ make dev-mvp
 
 Open `http://localhost:3000/mvp-test`.
 
+For real basemap tiles on landing page map, set Google Maps key:
+
+```bash
+NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=your_key_here
+```
+
 ## End-to-end pipeline run
 
 ```bash

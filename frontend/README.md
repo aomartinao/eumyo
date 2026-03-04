@@ -6,6 +6,7 @@
 cd frontend
 npm install
 export EUMYO_API_BASE_URL=http://localhost:8000/api/v1
+export NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=your_key_here
 npm run dev
 ```
 
