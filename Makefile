@@ -1,4 +1,4 @@
-.PHONY: help setup test lint security run-api run-pipeline swarm-status
+.PHONY: help setup test lint security run-api run-pipeline dev-mvp swarm-status
 
 help:
 	@echo "Targets:"
@@ -8,6 +8,7 @@ help:
 	@echo "  security      Run local security checks used in CI"
 	@echo "  run-api       Start local API server"
 	@echo "  run-pipeline  Run one ingestion pipeline pass (SOURCE_URL required)"
+	@echo "  dev-mvp       Start API + frontend for MVP testing"
 	@echo "  swarm-status  Show branch/dirty status for all swarm worktrees"
 
 setup:
@@ -32,6 +33,9 @@ run-api:
 run-pipeline:
 	@if [ -z "$(SOURCE_URL)" ]; then echo "Usage: make run-pipeline SOURCE_URL=https://example.org"; exit 1; fi
 	. .venv/bin/activate && ./scripts/run_pipeline_once.py "$(SOURCE_URL)"
+
+dev-mvp:
+	./scripts/dev_mvp.sh
 
 swarm-status:
 

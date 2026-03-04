@@ -32,6 +32,22 @@ pip install -e ".[dev]"
 
 Open `http://localhost:8000/docs` for the OpenAPI UI.
 
+## MVP local run (GUI)
+
+Create `.env` first (optional but recommended for admin token tests):
+
+```bash
+cp .env.example .env
+```
+
+Then run both API + frontend:
+
+```bash
+make dev-mvp
+```
+
+Open `http://localhost:3000/mvp-test`.
+
 ## End-to-end pipeline run
 
 ```bash
