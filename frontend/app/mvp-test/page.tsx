@@ -31,6 +31,15 @@ type ReviewItem = {
   created_at: string;
 };
 
+function HelpTip({ text }: { text: string }) {
+  return (
+    <span className="help-tip" tabIndex={0} aria-label={text}>
+      ?
+      <span className="help-tip-popover">{text}</span>
+    </span>
+  );
+}
+
 export default function MvpTestPage() {
   const [health, setHealth] = useState<string>("not checked");
   const [opportunityType, setOpportunityType] = useState<string>("");
@@ -193,7 +202,10 @@ export default function MvpTestPage() {
 
       <section className="mvp-grid">
         <article className="mvp-card">
-          <h2>1. Health</h2>
+          <h2 className="section-title">
+            1. Health
+            <HelpTip text="Checks if the backend API process is responding." />
+          </h2>
           <button className="mvp-button" type="button" onClick={checkHealth}>
             Check `/health`
           </button>
@@ -201,7 +213,10 @@ export default function MvpTestPage() {
         </article>
 
         <article className="mvp-card">
-          <h2>2. Opportunities</h2>
+          <h2 className="section-title">
+            2. Opportunities
+            <HelpTip text="Loads opportunity rows from the API with optional type, country, and age filters." />
+          </h2>
           <div className="mvp-inputs">
             <input
               className="input"
@@ -248,7 +263,10 @@ export default function MvpTestPage() {
         </article>
 
         <article className="mvp-card">
-          <h2>3. Search + Facets</h2>
+          <h2 className="section-title">
+            3. Search + Facets
+            <HelpTip text="Runs search endpoint and shows facet buckets returned by API." />
+          </h2>
           <div className="mvp-inputs">
             <input
               className="input"
@@ -282,7 +300,10 @@ export default function MvpTestPage() {
         </article>
 
         <article className="mvp-card">
-          <h2>4. Admin Review</h2>
+          <h2 className="section-title">
+            4. Admin Review
+            <HelpTip text="Lists review queue items and sends approve/reject actions using bearer token auth." />
+          </h2>
           <div className="mvp-inputs">
             <input
               className="input"
