@@ -13,7 +13,7 @@ from eumyo_api.classification.rule_classifier import classify_type
 from eumyo_api.dedup.candidates import DedupRecord, generate_duplicate_candidates
 from eumyo_api.extraction.extractor import extract_opportunity_from_html
 from eumyo_api.geo.normalization import normalize_city, normalize_country_code
-from eumyo_api.ingestion.crawler import crawl_source
+from eumyo_api.ingestion.crawler import DEFAULT_REQUEST_HEADERS, crawl_source
 from eumyo_api.review.queue import review_queue
 from eumyo_api.validation.schema_validator import validate_extracted
 
@@ -238,7 +238,7 @@ def run_ingestion_pipeline(
         for link in links:
             try:
                 if fetcher is None:
-                    response = client.get(link)
+                    response = client.get(link, headers=DEFAULT_REQUEST_HEADERS)
                 else:
                     response = fetcher(link)
                 response.raise_for_status()
