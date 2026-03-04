@@ -40,7 +40,8 @@ type Marker = {
   title: string;
   location: string;
   type: string;
-  countryCode: string;
+  sourceUrl: string;
+  coordinates: Coordinates;
   x: number;
   y: number;
 };
@@ -50,21 +51,11 @@ type Coordinates = {
   lng: number;
 };
 
-const COUNTRY_MARKER_POINTS: Record<string, { x: number; y: number }> = {
-  DE: { x: 44, y: 34 },
-  CZ: { x: 49, y: 39 },
-  NL: { x: 38, y: 29 },
-  FR: { x: 34, y: 44 },
-  ES: { x: 28, y: 62 },
-  IT: { x: 47, y: 58 },
-  PL: { x: 55, y: 33 },
-  BE: { x: 37, y: 32 },
-  AT: { x: 48, y: 42 },
-  SK: { x: 52, y: 40 },
-  HU: { x: 54, y: 45 },
-};
-
 const COUNTRY_LABELS: Record<string, string> = {
+  EU: "European Union",
+  IE: "Ireland",
+  GB: "United Kingdom",
+  PT: "Portugal",
   DE: "Germany",
   CZ: "Czechia",
   NL: "Netherlands",
@@ -76,9 +67,28 @@ const COUNTRY_LABELS: Record<string, string> = {
   AT: "Austria",
   SK: "Slovakia",
   HU: "Hungary",
+  CH: "Switzerland",
+  DK: "Denmark",
+  NO: "Norway",
+  SE: "Sweden",
+  FI: "Finland",
+  EE: "Estonia",
+  LV: "Latvia",
+  LT: "Lithuania",
+  SI: "Slovenia",
+  HR: "Croatia",
+  RO: "Romania",
+  BG: "Bulgaria",
+  RS: "Serbia",
+  UA: "Ukraine",
+  MD: "Moldova",
 };
 
 const COUNTRY_COORDINATES: Record<string, Coordinates> = {
+  EU: { lat: 50.08, lng: 12.5 },
+  IE: { lat: 53.3498, lng: -6.2603 },
+  GB: { lat: 51.5074, lng: -0.1278 },
+  PT: { lat: 38.7223, lng: -9.1393 },
   DE: { lat: 52.52, lng: 13.405 },
   CZ: { lat: 50.0755, lng: 14.4378 },
   NL: { lat: 52.3676, lng: 4.9041 },
@@ -90,7 +100,54 @@ const COUNTRY_COORDINATES: Record<string, Coordinates> = {
   AT: { lat: 48.2082, lng: 16.3738 },
   SK: { lat: 48.1486, lng: 17.1077 },
   HU: { lat: 47.4979, lng: 19.0402 },
+  CH: { lat: 46.948, lng: 7.4474 },
+  DK: { lat: 55.6761, lng: 12.5683 },
+  NO: { lat: 59.9139, lng: 10.7522 },
+  SE: { lat: 59.3293, lng: 18.0686 },
+  FI: { lat: 60.1699, lng: 24.9384 },
+  EE: { lat: 59.437, lng: 24.7536 },
+  LV: { lat: 56.9496, lng: 24.1052 },
+  LT: { lat: 54.6872, lng: 25.2797 },
+  SI: { lat: 46.0569, lng: 14.5058 },
+  HR: { lat: 45.815, lng: 15.9819 },
+  RO: { lat: 44.4268, lng: 26.1025 },
+  BG: { lat: 42.6977, lng: 23.3219 },
+  RS: { lat: 44.7866, lng: 20.4489 },
+  UA: { lat: 50.4501, lng: 30.5234 },
+  MD: { lat: 47.0105, lng: 28.8638 },
 };
+
+const LOCATION_HINTS: Array<{ pattern: RegExp; coordinates: Coordinates; countryCode: string }> = [
+  { pattern: /\bprague|praha|czechia|czech republic\b/i, coordinates: COUNTRY_COORDINATES.CZ, countryCode: "CZ" },
+  { pattern: /\bbrussels|belgium\b/i, coordinates: COUNTRY_COORDINATES.BE, countryCode: "BE" },
+  { pattern: /\bberlin|germany\b/i, coordinates: COUNTRY_COORDINATES.DE, countryCode: "DE" },
+  { pattern: /\bamsterdam|netherlands|dutch\b/i, coordinates: COUNTRY_COORDINATES.NL, countryCode: "NL" },
+  { pattern: /\bparis|france|french\b/i, coordinates: COUNTRY_COORDINATES.FR, countryCode: "FR" },
+  { pattern: /\bmadrid|barcelona|spain|spanish\b/i, coordinates: COUNTRY_COORDINATES.ES, countryCode: "ES" },
+  { pattern: /\brome|milan|italy|italian\b/i, coordinates: COUNTRY_COORDINATES.IT, countryCode: "IT" },
+  { pattern: /\bwarsaw|krakow|poland|polish\b/i, coordinates: COUNTRY_COORDINATES.PL, countryCode: "PL" },
+  { pattern: /\bvienna|austria\b/i, coordinates: COUNTRY_COORDINATES.AT, countryCode: "AT" },
+  { pattern: /\bbratislava|slovakia|slovak\b/i, coordinates: COUNTRY_COORDINATES.SK, countryCode: "SK" },
+  { pattern: /\bbudapest|hungary|hungarian\b/i, coordinates: COUNTRY_COORDINATES.HU, countryCode: "HU" },
+  { pattern: /\bzurich|bern|switzerland\b/i, coordinates: COUNTRY_COORDINATES.CH, countryCode: "CH" },
+  { pattern: /\bcopenhagen|denmark|danish\b/i, coordinates: COUNTRY_COORDINATES.DK, countryCode: "DK" },
+  { pattern: /\boslo|norway|norwegian\b/i, coordinates: COUNTRY_COORDINATES.NO, countryCode: "NO" },
+  { pattern: /\bstockholm|sweden|swedish\b/i, coordinates: COUNTRY_COORDINATES.SE, countryCode: "SE" },
+  { pattern: /\bhelsinki|finland|finnish\b/i, coordinates: COUNTRY_COORDINATES.FI, countryCode: "FI" },
+  { pattern: /\btallinn|estonia\b/i, coordinates: COUNTRY_COORDINATES.EE, countryCode: "EE" },
+  { pattern: /\briga|latvia\b/i, coordinates: COUNTRY_COORDINATES.LV, countryCode: "LV" },
+  { pattern: /\bvilnius|lithuania\b/i, coordinates: COUNTRY_COORDINATES.LT, countryCode: "LT" },
+  { pattern: /\bljubljana|slovenia\b/i, coordinates: COUNTRY_COORDINATES.SI, countryCode: "SI" },
+  { pattern: /\bzagreb|croatia\b/i, coordinates: COUNTRY_COORDINATES.HR, countryCode: "HR" },
+  { pattern: /\bbucharest|romania|romanian\b/i, coordinates: COUNTRY_COORDINATES.RO, countryCode: "RO" },
+  { pattern: /\bsofia|bulgaria|bulgarian\b/i, coordinates: COUNTRY_COORDINATES.BG, countryCode: "BG" },
+  { pattern: /\bbelgrade|serbia|serbian\b/i, coordinates: COUNTRY_COORDINATES.RS, countryCode: "RS" },
+  { pattern: /\bkyiv|kiev|ukraine|ukrainian\b/i, coordinates: COUNTRY_COORDINATES.UA, countryCode: "UA" },
+  { pattern: /\bchisinau|moldova\b/i, coordinates: COUNTRY_COORDINATES.MD, countryCode: "MD" },
+  { pattern: /\blondon|england|united kingdom|uk\b/i, coordinates: COUNTRY_COORDINATES.GB, countryCode: "GB" },
+  { pattern: /\bdublin|ireland\b/i, coordinates: COUNTRY_COORDINATES.IE, countryCode: "IE" },
+  { pattern: /\blisbon|portugal|portuguese\b/i, coordinates: COUNTRY_COORDINATES.PT, countryCode: "PT" },
+];
 
 const GOOGLE_MAPS_API_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? "";
 
@@ -112,26 +169,62 @@ function locationLabel(item: Opportunity): string {
   return country;
 }
 
-function markerPosition(countryCode: string, index: number): { x: number; y: number } {
-  const known = COUNTRY_MARKER_POINTS[countryCode];
-  if (known) {
-    return known;
+function hashString(value: string): number {
+  let hash = 0;
+  for (let i = 0; i < value.length; i += 1) {
+    hash = (hash * 31 + value.charCodeAt(i)) >>> 0;
   }
+  return hash;
+}
+
+function jitterCoordinates(base: Coordinates, seed: string): Coordinates {
+  const hash = hashString(seed);
+  const latOffset = (((hash % 1000) / 1000) - 0.5) * 1.0;
+  const lngOffset = ((((Math.floor(hash / 1000)) % 1000) / 1000) - 0.5) * 1.2;
   return {
-    x: 30 + ((index * 7) % 40),
-    y: 26 + ((index * 5) % 36),
+    lat: base.lat + latOffset,
+    lng: base.lng + lngOffset,
   };
 }
 
-function markerCoordinates(countryCode: string, index: number): Coordinates {
-  const known = COUNTRY_COORDINATES[countryCode];
-  if (known) {
-    return known;
+function inferLocation(item: Opportunity): { coordinates: Coordinates; countryCode: string } {
+  const normalizedCountryCode = item.country_code?.toUpperCase();
+  if (normalizedCountryCode && COUNTRY_COORDINATES[normalizedCountryCode]) {
+    return {
+      coordinates: COUNTRY_COORDINATES[normalizedCountryCode],
+      countryCode: normalizedCountryCode,
+    };
   }
 
+  const titleAndUrl = `${item.title} ${item.source_url}`;
+  for (const hint of LOCATION_HINTS) {
+    if (hint.pattern.test(titleAndUrl)) {
+      return { coordinates: hint.coordinates, countryCode: hint.countryCode };
+    }
+  }
+
+  const summarySlice = item.summary.slice(0, 700);
+  for (const hint of LOCATION_HINTS) {
+    if (hint.pattern.test(summarySlice)) {
+      return { coordinates: hint.coordinates, countryCode: hint.countryCode };
+    }
+  }
+
+  return { coordinates: COUNTRY_COORDINATES.EU, countryCode: "EU" };
+}
+
+function coordinatesToCanvas(coordinates: Coordinates): { x: number; y: number } {
+  const minLat = 34;
+  const maxLat = 72;
+  const minLng = -13;
+  const maxLng = 35;
+
+  const xRaw = ((coordinates.lng - minLng) / (maxLng - minLng)) * 100;
+  const yRaw = ((maxLat - coordinates.lat) / (maxLat - minLat)) * 100;
+
   return {
-    lat: 45 + ((index * 3.1) % 15),
-    lng: 2 + ((index * 5.3) % 28),
+    x: Math.min(95, Math.max(5, xRaw)),
+    y: Math.min(93, Math.max(6, yRaw)),
   };
 }
 
@@ -336,14 +429,17 @@ export default function HomePage() {
 
   const visibleMarkers = useMemo<Marker[]>(
     () =>
-      items.map((item, index) => {
-        const position = markerPosition(item.country_code, index);
+      items.map((item) => {
+        const inferred = inferLocation(item);
+        const jittered = jitterCoordinates(inferred.coordinates, item.id);
+        const position = coordinatesToCanvas(jittered);
         return {
           id: item.id,
           title: item.title,
           location: locationLabel(item),
           type: typeLabel(item.opportunity_type),
-          countryCode: item.country_code,
+          sourceUrl: item.source_url,
+          coordinates: jittered,
           x: position.x,
           y: position.y,
         };
@@ -368,7 +464,7 @@ export default function HomePage() {
     const map = googleMapRef.current;
 
     visibleMarkers.forEach((marker, index) => {
-      const position = markerCoordinates(marker.countryCode, index);
+      const position = marker.coordinates;
       const gMarker = new window.google.maps.Marker({
         map,
         position,
@@ -384,7 +480,7 @@ export default function HomePage() {
     if (visibleMarkers.length > 1) {
       map.fitBounds(bounds, 60);
     } else if (visibleMarkers.length === 1) {
-      const position = markerCoordinates(visibleMarkers[0].countryCode, 0);
+      const position = visibleMarkers[0].coordinates;
       map.setCenter(position);
       map.setZoom(6);
     } else {
@@ -530,6 +626,11 @@ export default function HomePage() {
               <span>{selectedMarker.location}</span>
               <em>{selectedMarker.type}</em>
               {selectedItem?.deadline_at ? <small>Deadline: {selectedItem.deadline_at.slice(0, 10)}</small> : null}
+              {selectedItem ? (
+                <a className="source-link" href={selectedItem.source_url} target="_blank" rel="noreferrer">
+                  Open source page
+                </a>
+              ) : null}
             </div>
           ) : (
             <p>No opportunity matches this filter.</p>
@@ -545,10 +646,15 @@ export default function HomePage() {
           <ul>
             {visibleMarkers.map((marker) => (
               <li key={marker.id}>
-                <button type="button" className="list-row" onClick={() => setSelectedId(marker.id)}>
-                  <strong>{marker.title}</strong>
-                  <span>{marker.location}</span>
-                </button>
+                <div className="list-row-wrap">
+                  <button type="button" className="list-row" onClick={() => setSelectedId(marker.id)}>
+                    <strong>{marker.title}</strong>
+                    <span>{marker.location}</span>
+                  </button>
+                  <a className="list-source-link" href={marker.sourceUrl} target="_blank" rel="noreferrer">
+                    Source
+                  </a>
+                </div>
               </li>
             ))}
           </ul>
