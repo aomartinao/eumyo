@@ -26,6 +26,44 @@ def test_extracts_core_fields_from_html() -> None:
     assert extracted.deadline_at.date().isoformat() == "2026-05-20"
     assert extracted.min_age == 16
     assert extracted.max_age == 26
+    assert extracted.city is None
+    assert extracted.country is None
+
+
+def test_extracts_country_from_title_hint() -> None:
+    html = """
+    <html>
+      <head>
+        <title>CRG Research Training Program 2026 in Spain (Fully Funded)</title>
+      </head>
+      <body>
+        <p>Research training in Europe for students.</p>
+      </body>
+    </html>
+    """
+
+    extracted = extract_opportunity_from_html(html)
+
+    assert extracted.country == "ES"
+    assert extracted.city is None
+
+
+def test_extracts_city_and_country_from_title_hint() -> None:
+    html = """
+    <html>
+      <head>
+        <title>NUS Young Professionals Program (YPP) 2026, Singapore (Fully Funded)</title>
+      </head>
+      <body>
+        <p>Leadership program for young professionals.</p>
+      </body>
+    </html>
+    """
+
+    extracted = extract_opportunity_from_html(html)
+
+    assert extracted.country == "SG"
+    assert extracted.city == "Singapore"
 
 
 def test_extracts_none_when_fields_missing() -> None:
@@ -37,3 +75,5 @@ def test_extracts_none_when_fields_missing() -> None:
     assert extracted.deadline_at is None
     assert extracted.min_age is None
     assert extracted.max_age is None
+    assert extracted.country is None
+    assert extracted.city is None
