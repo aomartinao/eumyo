@@ -34,3 +34,4 @@ Option B (CLI):
 
 - PRs get a preview URL comment automatically.
 - Merges to `main` trigger production deployment.
+- If Vercel GitHub secrets are missing, Vercel jobs are skipped (CI does not fail).
