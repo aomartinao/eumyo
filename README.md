@@ -10,6 +10,7 @@ AI-powered opportunity landscape mapping for youth opportunities across Europe.
 - `templates/issue-template.md`: Linear issue implementation checklist.
 - `scripts/bootstrap_private_repo.sh`: Private GitHub repo bootstrap helper.
 - `.github/workflows/`: CI, security scanning, and CodeQL workflows.
+- `.github/workflows/vercel-deploy.yml`: Automatic Vercel preview + production deploys for frontend.
 - `.github/CODEOWNERS`: Default code ownership and review routing.
 - `.github/pull_request_template.md`: PR checklist with quality and security gates.
 
@@ -53,6 +54,12 @@ For real basemap tiles on landing page map, set Google Maps key:
 ```bash
 NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=your_key_here
 ```
+
+## Vercel deployment
+
+Automatic frontend deploy from GitHub Actions is configured in `.github/workflows/vercel-deploy.yml`.
+
+Setup guide: `docs/runbooks/vercel-deploy.md`
 
 ## End-to-end pipeline run
 
