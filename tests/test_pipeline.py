@@ -71,11 +71,11 @@ def test_pipeline_processes_valid_records_and_queues_rejections(monkeypatch) -> 
     assert result.processed_links == 3
     assert result.accepted == 2
     assert result.rejected == 1
-    assert result.duplicate_candidates == 1
+    assert result.duplicate_candidates == 0
     assert len(result.review_item_ids) == 1
     assert len(result.stored_ids) == 2
 
     rows = sink.list_rows()
     assert len(rows) == 2
-    assert all(record.country_code == "CZ" for _, record in rows)
-    assert all(record.city == "Prague 1" for _, record in rows)
+    assert all(record.country_code is None for _, record in rows)
+    assert all(record.city is None for _, record in rows)

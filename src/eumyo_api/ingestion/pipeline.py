@@ -231,9 +231,6 @@ def run_ingestion_pipeline(
     dedup_rows: list[DedupRecord] = []
     rejected = 0
 
-    normalized_country = normalize_country_code(default_country_code)
-    normalized_city = normalize_city(default_city)
-
     with httpx.Client(timeout=20.0, follow_redirects=True) as client:
         for link in links:
             try:
@@ -281,8 +278,8 @@ def run_ingestion_pipeline(
                 title=(extracted.title or "").strip(),
                 summary=(extracted.summary or "").strip(),
                 opportunity_type=(extracted.opportunity_type or "program").strip().lower(),
-                country_code=normalized_country,
-                city=normalized_city,
+                country_code=normalize_country_code(extracted.country),
+                city=normalize_city(extracted.city),
                 min_age=extracted.min_age,
                 max_age=extracted.max_age,
                 deadline_at=extracted.deadline_at,

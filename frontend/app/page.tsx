@@ -82,6 +82,18 @@ const COUNTRY_LABELS: Record<string, string> = {
   RS: "Serbia",
   UA: "Ukraine",
   MD: "Moldova",
+  US: "United States",
+  CA: "Canada",
+  CN: "China",
+  HK: "Hong Kong",
+  SG: "Singapore",
+  TH: "Thailand",
+  MY: "Malaysia",
+  JP: "Japan",
+  KR: "South Korea",
+  AU: "Australia",
+  AE: "United Arab Emirates",
+  IS: "Iceland",
 };
 
 const COUNTRY_COORDINATES: Record<string, Coordinates> = {
@@ -115,14 +127,26 @@ const COUNTRY_COORDINATES: Record<string, Coordinates> = {
   RS: { lat: 44.7866, lng: 20.4489 },
   UA: { lat: 50.4501, lng: 30.5234 },
   MD: { lat: 47.0105, lng: 28.8638 },
+  US: { lat: 38.9072, lng: -77.0369 },
+  CA: { lat: 45.4215, lng: -75.6972 },
+  CN: { lat: 39.9042, lng: 116.4074 },
+  HK: { lat: 22.3193, lng: 114.1694 },
+  SG: { lat: 1.3521, lng: 103.8198 },
+  TH: { lat: 13.7563, lng: 100.5018 },
+  MY: { lat: 3.139, lng: 101.6869 },
+  JP: { lat: 35.6762, lng: 139.6503 },
+  KR: { lat: 37.5665, lng: 126.978 },
+  AU: { lat: -35.2809, lng: 149.13 },
+  AE: { lat: 24.4539, lng: 54.3773 },
+  IS: { lat: 64.1466, lng: -21.9426 },
 };
 
-const LOCATION_HINTS: Array<{ pattern: RegExp; coordinates: Coordinates; countryCode: string }> = [
+const LOCATION_HINTS: Array<{ pattern: RegExp; coordinates: Coordinates; countryCode: string; city?: string }> = [
   { pattern: /\bprague|praha|czechia|czech republic\b/i, coordinates: COUNTRY_COORDINATES.CZ, countryCode: "CZ" },
-  { pattern: /\bbrussels|belgium\b/i, coordinates: COUNTRY_COORDINATES.BE, countryCode: "BE" },
+  { pattern: /\bbrussels|belgium\b/i, coordinates: COUNTRY_COORDINATES.BE, countryCode: "BE", city: "Brussels" },
   { pattern: /\bberlin|germany\b/i, coordinates: COUNTRY_COORDINATES.DE, countryCode: "DE" },
   { pattern: /\bamsterdam|netherlands|dutch\b/i, coordinates: COUNTRY_COORDINATES.NL, countryCode: "NL" },
-  { pattern: /\bparis|france|french\b/i, coordinates: COUNTRY_COORDINATES.FR, countryCode: "FR" },
+  { pattern: /\bparis|france|french\b/i, coordinates: COUNTRY_COORDINATES.FR, countryCode: "FR", city: "Paris" },
   { pattern: /\bmadrid|barcelona|spain|spanish\b/i, coordinates: COUNTRY_COORDINATES.ES, countryCode: "ES" },
   { pattern: /\brome|milan|italy|italian\b/i, coordinates: COUNTRY_COORDINATES.IT, countryCode: "IT" },
   { pattern: /\bwarsaw|krakow|poland|polish\b/i, coordinates: COUNTRY_COORDINATES.PL, countryCode: "PL" },
@@ -147,6 +171,23 @@ const LOCATION_HINTS: Array<{ pattern: RegExp; coordinates: Coordinates; country
   { pattern: /\blondon|england|united kingdom|uk\b/i, coordinates: COUNTRY_COORDINATES.GB, countryCode: "GB" },
   { pattern: /\bdublin|ireland\b/i, coordinates: COUNTRY_COORDINATES.IE, countryCode: "IE" },
   { pattern: /\blisbon|portugal|portuguese\b/i, coordinates: COUNTRY_COORDINATES.PT, countryCode: "PT" },
+  { pattern: /\breykjavik|iceland\b/i, coordinates: COUNTRY_COORDINATES.IS, countryCode: "IS", city: "Reykjavik" },
+  { pattern: /\bsingapore\b/i, coordinates: COUNTRY_COORDINATES.SG, countryCode: "SG", city: "Singapore" },
+  { pattern: /\bthailand|bangkok\b/i, coordinates: COUNTRY_COORDINATES.TH, countryCode: "TH", city: "Bangkok" },
+  {
+    pattern: /\bmalaysia|kuala lumpur\b/i,
+    coordinates: COUNTRY_COORDINATES.MY,
+    countryCode: "MY",
+    city: "Kuala Lumpur",
+  },
+  { pattern: /\bjapan|tokyo\b/i, coordinates: COUNTRY_COORDINATES.JP, countryCode: "JP", city: "Tokyo" },
+  { pattern: /\bsouth korea|korea|seoul\b/i, coordinates: COUNTRY_COORDINATES.KR, countryCode: "KR", city: "Seoul" },
+  { pattern: /\bunited states|usa|u\.s\.\b|america\b/i, coordinates: COUNTRY_COORDINATES.US, countryCode: "US" },
+  { pattern: /\bcanada\b/i, coordinates: COUNTRY_COORDINATES.CA, countryCode: "CA" },
+  { pattern: /\baustralia\b/i, coordinates: COUNTRY_COORDINATES.AU, countryCode: "AU" },
+  { pattern: /\bchina\b/i, coordinates: COUNTRY_COORDINATES.CN, countryCode: "CN" },
+  { pattern: /\bhong kong\b/i, coordinates: COUNTRY_COORDINATES.HK, countryCode: "HK", city: "Hong Kong" },
+  { pattern: /\buae|united arab emirates|abu dhabi|dubai\b/i, coordinates: COUNTRY_COORDINATES.AE, countryCode: "AE" },
 ];
 
 const GOOGLE_MAPS_API_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? "";
@@ -161,10 +202,10 @@ function typeLabel(value: string): string {
     .join(" ");
 }
 
-function locationLabel(item: Opportunity): string {
-  const country = COUNTRY_LABELS[item.country_code] ?? item.country_code;
-  if (item.city && item.city.trim().length > 0) {
-    return `${item.city}, ${country}`;
+function locationLabel(city: string | null, countryCode: string): string {
+  const country = COUNTRY_LABELS[countryCode] ?? countryCode;
+  if (city && city.trim().length > 0) {
+    return `${city}, ${country}`;
   }
   return country;
 }
@@ -187,37 +228,40 @@ function jitterCoordinates(base: Coordinates, seed: string): Coordinates {
   };
 }
 
-function inferLocation(item: Opportunity): { coordinates: Coordinates; countryCode: string } {
+function inferLocation(item: Opportunity): { coordinates: Coordinates; countryCode: string; city: string | null } {
+  const normalizedCity = item.city?.trim() || null;
   const normalizedCountryCode = item.country_code?.toUpperCase();
-  if (normalizedCountryCode && COUNTRY_COORDINATES[normalizedCountryCode]) {
+  const looksLikeSourceDefault = normalizedCountryCode === "EU" && normalizedCity?.toLowerCase() === "brussels";
+  if (!looksLikeSourceDefault && normalizedCountryCode && COUNTRY_COORDINATES[normalizedCountryCode]) {
     return {
       coordinates: COUNTRY_COORDINATES[normalizedCountryCode],
       countryCode: normalizedCountryCode,
+      city: normalizedCity,
     };
   }
 
   const titleAndUrl = `${item.title} ${item.source_url}`;
   for (const hint of LOCATION_HINTS) {
     if (hint.pattern.test(titleAndUrl)) {
-      return { coordinates: hint.coordinates, countryCode: hint.countryCode };
+      return { coordinates: hint.coordinates, countryCode: hint.countryCode, city: hint.city ?? null };
     }
   }
 
   const summarySlice = item.summary.slice(0, 700);
   for (const hint of LOCATION_HINTS) {
     if (hint.pattern.test(summarySlice)) {
-      return { coordinates: hint.coordinates, countryCode: hint.countryCode };
+      return { coordinates: hint.coordinates, countryCode: hint.countryCode, city: hint.city ?? null };
     }
   }
 
-  return { coordinates: COUNTRY_COORDINATES.EU, countryCode: "EU" };
+  return { coordinates: COUNTRY_COORDINATES.EU, countryCode: "EU", city: null };
 }
 
 function coordinatesToCanvas(coordinates: Coordinates): { x: number; y: number } {
-  const minLat = 34;
-  const maxLat = 72;
-  const minLng = -13;
-  const maxLng = 35;
+  const minLat = -40;
+  const maxLat = 75;
+  const minLng = -130;
+  const maxLng = 150;
 
   const xRaw = ((coordinates.lng - minLng) / (maxLng - minLng)) * 100;
   const yRaw = ((maxLat - coordinates.lat) / (maxLat - minLat)) * 100;
@@ -226,6 +270,43 @@ function coordinatesToCanvas(coordinates: Coordinates): { x: number; y: number }
     x: Math.min(95, Math.max(5, xRaw)),
     y: Math.min(93, Math.max(6, yRaw)),
   };
+}
+
+function isDisplayableOpportunity(item: Opportunity): boolean {
+  const title = item.title.toLowerCase();
+  const url = item.source_url.toLowerCase();
+
+  if (title.includes("| opportunities corners")) {
+    return false;
+  }
+
+  const blockedTitleFragments = [
+    "terms and conditions",
+    "privacy policy",
+    "cookie policy",
+    "disclaimer",
+    "about us",
+    "contact us",
+    "whatsapp groups",
+  ];
+  if (blockedTitleFragments.some((fragment) => title.includes(fragment))) {
+    return false;
+  }
+
+  if (
+    url.includes("/category/") ||
+    url.endsWith("/about-us") ||
+    url.endsWith("/contact-us") ||
+    url.endsWith("/privacy-policy") ||
+    url.endsWith("/cookie-policy") ||
+    url.endsWith("/disclaimer") ||
+    url.endsWith("/terms-and-conditions") ||
+    url.endsWith("/whatsapp-groups")
+  ) {
+    return false;
+  }
+
+  return true;
 }
 
 function loadGoogleMapsScript(apiKey: string): Promise<void> {
@@ -341,19 +422,20 @@ export default function HomePage() {
         const payload = (await response.json()) as OpportunityListResponse;
 
         const needle = query.trim().toLowerCase();
-        const filteredItems =
+        const filteredByText =
           needle.length === 0
             ? payload.items
             : payload.items.filter(
                 (item) =>
                   item.title.toLowerCase().includes(needle) || item.summary.toLowerCase().includes(needle),
               );
+        const filteredItems = filteredByText.filter(isDisplayableOpportunity);
 
         if (!active) {
           return;
         }
         setItems(filteredItems);
-        setTotal(needle.length === 0 ? payload.total : filteredItems.length);
+        setTotal(filteredItems.length);
       } catch (loadError) {
         if (!active) {
           return;
@@ -436,7 +518,7 @@ export default function HomePage() {
         return {
           id: item.id,
           title: item.title,
-          location: locationLabel(item),
+          location: locationLabel(inferred.city, inferred.countryCode),
           type: typeLabel(item.opportunity_type),
           sourceUrl: item.source_url,
           coordinates: jittered,
@@ -463,7 +545,7 @@ export default function HomePage() {
     const bounds = new window.google.maps.LatLngBounds();
     const map = googleMapRef.current;
 
-    visibleMarkers.forEach((marker, index) => {
+    visibleMarkers.forEach((marker) => {
       const position = marker.coordinates;
       const gMarker = new window.google.maps.Marker({
         map,
