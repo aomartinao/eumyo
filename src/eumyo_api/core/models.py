@@ -27,6 +27,8 @@ class Opportunity(BaseModel):
     opportunity_type: OpportunityType
     country_code: str = Field(min_length=2, max_length=2)
     city: Optional[str] = None
+    latitude: Optional[float] = Field(default=None, ge=-90, le=90)
+    longitude: Optional[float] = Field(default=None, ge=-180, le=180)
     min_age: Optional[int] = Field(default=None, ge=0)
     max_age: Optional[int] = Field(default=None, le=120)
     deadline_at: Optional[datetime] = None

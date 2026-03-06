@@ -7,6 +7,7 @@ import psycopg
 from psycopg.rows import dict_row
 
 from eumyo_api.core.models import Opportunity, OpportunityType
+from eumyo_api.geo.resolution import resolve_opportunity_location
 
 
 @dataclass(frozen=True)
@@ -29,6 +30,8 @@ class PostgresRepository:
             opportunity_type,
             country_code,
             city,
+            latitude,
+            longitude,
             min_age,
             max_age,
             application_deadline_at,
@@ -36,7 +39,6 @@ class PostgresRepository:
         FROM opportunities
         WHERE active_status = TRUE
           AND (%(type)s::text IS NULL OR opportunity_type = %(type)s::text)
-          AND (%(country)s::text IS NULL OR country_code = %(country)s::text)
           AND (%(min_age)s::int IS NULL OR max_age IS NULL OR max_age >= %(min_age)s::int)
           AND (%(max_age)s::int IS NULL OR min_age IS NULL OR min_age <= %(max_age)s::int)
         ORDER BY created_at DESC
@@ -45,7 +47,6 @@ class PostgresRepository:
 
         params = {
             "type": opportunity_type.value if opportunity_type else None,
-            "country": country_code.upper() if country_code else None,
             "min_age": min_age,
             "max_age": max_age,
         }
@@ -55,7 +56,11 @@ class PostgresRepository:
                 cur.execute(query, params)
                 rows = cur.fetchall()
 
-        return [self._row_to_opportunity(row) for row in rows]
+        items = [self._row_to_opportunity(row) for row in rows]
+        if country_code is not None:
+            normalized = country_code.upper()
+            items = [item for item in items if item.country_code.upper() == normalized]
+        return items
 
     def get_opportunity(self, opportunity_id: str) -> Opportunity | None:
         query = """
@@ -67,6 +72,8 @@ class PostgresRepository:
             opportunity_type,
             country_code,
             city,
+            latitude,
+            longitude,
             min_age,
             max_age,
             application_deadline_at,
@@ -89,23 +96,31 @@ class PostgresRepository:
     def list_available_filters(self) -> dict[str, list[str]]:
         with psycopg.connect(self.dsn, row_factory=dict_row) as conn:
             with conn.cursor() as cur:
-                cur.execute("SELECT DISTINCT opportunity_type FROM opportunities WHERE active_status = TRUE")
-                types = sorted(
-                    [
-                        row["opportunity_type"]
-                        for row in cur.fetchall()
-                        if row.get("opportunity_type")
-                    ]
+                cur.execute(
+                    """
+                    SELECT
+                        id::text,
+                        title,
+                        COALESCE(summary, '') AS summary,
+                        source_url,
+                        opportunity_type,
+                        country_code,
+                        city,
+                        latitude,
+                        longitude,
+                        min_age,
+                        max_age,
+                        application_deadline_at,
+                        COALESCE(quality_score, 0.0) AS quality_score
+                    FROM opportunities
+                    WHERE active_status = TRUE
+                    """
                 )
+                rows = cur.fetchall()
 
-                cur.execute("SELECT DISTINCT country_code FROM opportunities WHERE active_status = TRUE")
-                countries = sorted(
-                    [
-                        row["country_code"]
-                        for row in cur.fetchall()
-                        if row.get("country_code")
-                    ]
-                )
+        items = [self._row_to_opportunity(row) for row in rows]
+        types = sorted({item.opportunity_type.value for item in items})
+        countries = sorted({item.country_code for item in items if item.country_code and item.country_code != "ZZ"})
 
         return {
             "types": types,
@@ -120,14 +135,25 @@ class PostgresRepository:
         except ValueError:
             parsed_type = OpportunityType.OTHER
 
+        resolved = resolve_opportunity_location(
+            title=row.get("title"),
+            summary=row.get("summary"),
+            country_code=row.get("country_code"),
+            city=row.get("city"),
+            latitude=row.get("latitude"),
+            longitude=row.get("longitude"),
+        )
+
         return Opportunity(
             id=row["id"],
             title=row["title"],
             summary=row["summary"],
             source_url=row["source_url"],
             opportunity_type=parsed_type,
-            country_code=(row.get("country_code") or "ZZ")[:2],
-            city=row.get("city"),
+            country_code=(resolved.country_code or "ZZ")[:2],
+            city=resolved.city,
+            latitude=resolved.latitude,
+            longitude=resolved.longitude,
             min_age=row.get("min_age"),
             max_age=row.get("max_age"),
             deadline_at=row.get("application_deadline_at"),

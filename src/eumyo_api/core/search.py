@@ -31,7 +31,7 @@ def search_opportunities(
 
 def build_facets(items: list[Opportunity]) -> dict[str, dict[str, int]]:
     by_type = Counter(item.opportunity_type.value for item in items)
-    by_country = Counter(item.country_code for item in items)
+    by_country = Counter(item.country_code for item in items if item.country_code != "ZZ")
 
     return {
         "type": dict(sorted(by_type.items())),
