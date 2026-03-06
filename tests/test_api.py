@@ -22,6 +22,8 @@ def test_list_opportunities_filter_by_type() -> None:
     assert payload["offset"] == 0
     assert len(payload["items"]) == 1
     assert payload["items"][0]["id"] == "opp-001"
+    assert payload["items"][0]["latitude"] == 52.52
+    assert payload["items"][0]["longitude"] == 13.405
 
 
 def test_list_opportunities_supports_pagination() -> None:

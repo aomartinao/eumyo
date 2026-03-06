@@ -12,7 +12,7 @@ from psycopg.rows import dict_row
 from eumyo_api.classification.rule_classifier import classify_type
 from eumyo_api.dedup.candidates import DedupRecord, generate_duplicate_candidates
 from eumyo_api.extraction.extractor import extract_opportunity_from_html
-from eumyo_api.geo.normalization import normalize_city, normalize_country_code
+from eumyo_api.geo.resolution import resolve_opportunity_location
 from eumyo_api.ingestion.crawler import DEFAULT_REQUEST_HEADERS, crawl_source
 from eumyo_api.review.queue import review_queue
 from eumyo_api.validation.schema_validator import validate_extracted
@@ -26,6 +26,8 @@ class NormalizedOpportunity:
     opportunity_type: str
     country_code: str | None
     city: str | None
+    latitude: float | None
+    longitude: float | None
     min_age: int | None
     max_age: int | None
     deadline_at: datetime | None
@@ -93,6 +95,8 @@ class PostgresOpportunitySink:
                     "opportunity_type": opportunity.opportunity_type,
                     "country_code": opportunity.country_code,
                     "city": opportunity.city,
+                    "latitude": opportunity.latitude,
+                    "longitude": opportunity.longitude,
                     "min_age": opportunity.min_age,
                     "max_age": opportunity.max_age,
                     "application_deadline_at": opportunity.deadline_at,
@@ -112,6 +116,8 @@ class PostgresOpportunitySink:
                             opportunity_type = %(opportunity_type)s,
                             country_code = %(country_code)s,
                             city = %(city)s,
+                            latitude = %(latitude)s,
+                            longitude = %(longitude)s,
                             min_age = %(min_age)s,
                             max_age = %(max_age)s,
                             application_deadline_at = %(application_deadline_at)s,
@@ -139,6 +145,8 @@ class PostgresOpportunitySink:
                         opportunity_type,
                         country_code,
                         city,
+                        latitude,
+                        longitude,
                         min_age,
                         max_age,
                         application_deadline_at,
@@ -155,6 +163,8 @@ class PostgresOpportunitySink:
                         %(opportunity_type)s,
                         %(country_code)s,
                         %(city)s,
+                        %(latitude)s,
+                        %(longitude)s,
                         %(min_age)s,
                         %(max_age)s,
                         %(application_deadline_at)s,
@@ -273,13 +283,22 @@ def run_ingestion_pipeline(
                 review_item_ids.append(review_item.id)
                 continue
 
+            resolved_location = resolve_opportunity_location(
+                title=extracted.title,
+                summary=extracted.summary,
+                country_code=extracted.country,
+                city=extracted.city,
+            )
+
             record = NormalizedOpportunity(
                 source_url=link,
                 title=(extracted.title or "").strip(),
                 summary=(extracted.summary or "").strip(),
                 opportunity_type=(extracted.opportunity_type or "program").strip().lower(),
-                country_code=normalize_country_code(extracted.country),
-                city=normalize_city(extracted.city),
+                country_code=resolved_location.country_code,
+                city=resolved_location.city,
+                latitude=resolved_location.latitude,
+                longitude=resolved_location.longitude,
                 min_age=extracted.min_age,
                 max_age=extracted.max_age,
                 deadline_at=extracted.deadline_at,

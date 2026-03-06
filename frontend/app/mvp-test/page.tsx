@@ -9,6 +9,8 @@ type Opportunity = {
   opportunity_type: string;
   country_code: string;
   city: string | null;
+  latitude: number | null;
+  longitude: number | null;
   min_age: number | null;
   max_age: number | null;
   deadline_at: string | null;
@@ -255,7 +257,10 @@ export default function MvpTestPage() {
               <div key={item.id} className="mvp-row">
                 <strong>{item.title}</strong>
                 <span>
-                  {item.opportunity_type} | {item.country_code} | {item.city ?? "n/a"}
+                  {item.opportunity_type} | {item.country_code} | {item.city ?? "n/a"} |{" "}
+                  {item.latitude != null && item.longitude != null
+                    ? `${item.latitude.toFixed(2)}, ${item.longitude.toFixed(2)}`
+                    : "no coordinates"}
                 </span>
               </div>
             ))}
