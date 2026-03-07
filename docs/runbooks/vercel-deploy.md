@@ -1,37 +1,46 @@
-# Vercel Deployment (Frontend)
+# Vercel Deployment (Native GitHub Integration)
 
-This repo now supports automatic Vercel deployments from GitHub Actions.
+## Deployment model
 
-## What deploys
+This project uses Vercel's native GitHub integration.
+There is no custom GitHub Actions deploy workflow for Vercel.
 
-- `pull_request` touching `frontend/**`: Vercel Preview deployment.
-- `push` to `main` touching `frontend/**`: Vercel Production deployment.
-
-Workflow file: `.github/workflows/vercel-deploy.yml`
+Expected behavior:
+- pull requests get Vercel preview deployments
+- pushes/merges to `main` get production deployments
 
 ## One-time setup
 
-1. In Vercel, import this GitHub repository.
-2. Set project Root Directory to `frontend`.
-3. In Vercel Project Settings -> Environment Variables, add:
-- `EUMYO_API_BASE_URL` (your deployed backend API base, for example `https://api.example.com/api/v1`)
-- `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` (optional, enables Google Maps tiles)
-4. In GitHub repo settings -> Secrets and variables -> Actions, add:
-- `VERCEL_TOKEN`
-- `VERCEL_ORG_ID`
-- `VERCEL_PROJECT_ID`
+1. In Vercel, import the GitHub repository.
+2. Set the Root Directory to `frontend`.
+3. Add environment variables in:
+   `Project -> Settings -> Environment Variables`
 
-## How to get Vercel IDs
+Required variables:
+- `EUMYO_API_BASE_URL`
 
-Option A (dashboard):
-- `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` are visible in Vercel project settings.
+Optional variables:
+- `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`
 
-Option B (CLI):
-1. Run `vercel link` in `frontend/` locally.
-2. Read `.vercel/project.json` for `orgId` and `projectId`.
+## Notes
 
-## Behavior
+- You do not need GitHub Actions secrets like `VERCEL_TOKEN`, `VERCEL_ORG_ID`, or `VERCEL_PROJECT_ID` for this setup.
+- If backend URLs differ between preview and production, configure the variables per Vercel environment.
+- Frontend changes should still go through PRs so preview deployments remain reviewable.
 
-- PRs get a preview URL comment automatically.
-- Merges to `main` trigger production deployment.
-- If Vercel GitHub secrets are missing, Vercel jobs are skipped (CI does not fail).
+## Troubleshooting
+
+### Preview deploy did not appear
+
+Check:
+- the repo is connected to the correct Vercel project
+- the Vercel GitHub app has access to the repository
+- the PR includes frontend changes
+
+### Production deploy points to the wrong API
+
+Check the Vercel environment variables for the `Production` environment and verify `EUMYO_API_BASE_URL`.
+
+### Google Maps does not render
+
+Check that `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` is present in Vercel and that the key allows requests from the deployed domain.

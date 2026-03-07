@@ -12,6 +12,7 @@ from psycopg.rows import dict_row
 from eumyo_api.classification.rule_classifier import classify_type
 from eumyo_api.dedup.candidates import DedupRecord, generate_duplicate_candidates
 from eumyo_api.extraction.extractor import extract_opportunity_from_html
+from eumyo_api.ingestion.default_sources import DEFAULT_SOURCE_REGISTRY
 from eumyo_api.geo.resolution import resolve_opportunity_location
 from eumyo_api.ingestion.crawler import DEFAULT_REQUEST_HEADERS, crawl_source
 from eumyo_api.review.queue import review_queue
@@ -233,7 +234,8 @@ def run_ingestion_pipeline(
     started_at = datetime.now(UTC)
     current_time = now or started_at
 
-    crawl_result = crawl_source(source_url, fetcher=fetcher)
+    source_config = DEFAULT_SOURCE_REGISTRY.match_for_url(source_url)
+    crawl_result = crawl_source(source_url, fetcher=fetcher, source_config=source_config)
     links = crawl_result.discovered_links[:max_links]
 
     stored_ids: list[str] = []
@@ -267,7 +269,12 @@ def run_ingestion_pipeline(
             else:
                 confidence = 0.88
 
-            validation = validate_extracted(extracted, source_url=link, now=current_time)
+            validation = validate_extracted(
+                extracted,
+                source_url=link,
+                now=current_time,
+                source_config=source_config,
+            )
             if not validation.accepted:
                 rejected += 1
                 reason = "validation_error"

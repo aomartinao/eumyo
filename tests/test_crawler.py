@@ -3,6 +3,8 @@ from __future__ import annotations
 import httpx
 
 from eumyo_api.ingestion.crawler import crawl_source, extract_candidate_links, normalize_source_url
+from eumyo_api.ingestion.default_sources import DEFAULT_SOURCE_REGISTRY
+from eumyo_api.ingestion.source_registry import SourceConfig
 
 
 def test_normalize_source_url_rejects_invalid_scheme() -> None:
@@ -49,3 +51,46 @@ def test_crawl_source_collects_links_and_checksum() -> None:
         "https://source.example/a",
         "https://source.example/b",
     ]
+
+
+def test_extract_candidate_links_applies_source_allow_and_deny_rules() -> None:
+    html = """
+    <html>
+      <body>
+        <a href="/2026/program-opportunity">Good</a>
+        <a href="/category/stem">Category</a>
+        <a href="https://other.example/2026/foreign">Foreign</a>
+      </body>
+    </html>
+    """
+    source_config = SourceConfig.model_validate(
+        {
+            "key": "test-source",
+            "name": "Test Source",
+            "homepage_url": "https://source.example",
+            "allow_domains": ["source.example"],
+            "allow_url_patterns": [r"/2026/"],
+            "deny_url_patterns": [r"/category/"],
+        }
+    )
+
+    links = extract_candidate_links("https://source.example", html, source_config=source_config)
+
+    assert links == ["https://source.example/2026/program-opportunity"]
+
+
+def test_default_opportunities_corners_policy_blocks_guide_pages() -> None:
+    html = """
+    <html>
+      <body>
+        <a href="/scholarship-essay-format">Essay Guide</a>
+        <a href="/2026/global-youth-hackathon-spain">Opportunity</a>
+      </body>
+    </html>
+    """
+    source_config = DEFAULT_SOURCE_REGISTRY.match_for_url("https://opportunitiescorners.com")
+    assert source_config is not None
+
+    links = extract_candidate_links("https://opportunitiescorners.com", html, source_config=source_config)
+
+    assert links == ["https://opportunitiescorners.com/2026/global-youth-hackathon-spain"]

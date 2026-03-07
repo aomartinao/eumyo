@@ -79,3 +79,48 @@ def test_pipeline_processes_valid_records_and_queues_rejections(monkeypatch) -> 
     assert len(rows) == 2
     assert all(record.country_code is None for _, record in rows)
     assert all(record.city is None for _, record in rows)
+
+
+def test_pipeline_uses_source_policy_to_skip_noise_links(monkeypatch) -> None:
+    source_page = """
+    <html><body>
+      <a href="/2026/global-youth-hackathon">Good</a>
+      <a href="/category/stem">Category</a>
+      <a href="/privacy-policy">Privacy</a>
+    </body></html>
+    """
+
+    pages = {
+        "https://opportunitiescorners.com": source_page,
+        "https://opportunitiescorners.com/2026/global-youth-hackathon": """
+            <html><head><title>Global Youth Hackathon 2026 in Spain</title></head><body>
+            <h1>Global Youth Hackathon 2026 in Spain</h1>
+            <p>Join our hackathon for young builders.</p>
+            <p>Deadline: 2026-12-20</p>
+            <p>Age 16-26 welcome.</p>
+            </body></html>
+        """,
+    }
+
+    def fetcher(url: str) -> httpx.Response:
+        body = pages.get(url)
+        if body is None:
+            return _build_response(url, "not found", status_code=404)
+        return _build_response(url, body)
+
+    sink = InMemoryOpportunitySink()
+    isolated_queue = ReviewQueue()
+    monkeypatch.setattr("eumyo_api.ingestion.pipeline.review_queue", isolated_queue)
+
+    result = run_ingestion_pipeline(
+        source_url="https://opportunitiescorners.com",
+        sink=sink,
+        max_links=10,
+        fetcher=fetcher,
+        now=datetime(2026, 1, 1, tzinfo=UTC),
+    )
+
+    assert result.discovered_links == 1
+    assert result.processed_links == 1
+    assert result.accepted == 1
+    assert result.rejected == 0
