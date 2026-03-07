@@ -99,6 +99,14 @@ source .venv/bin/activate
 ./scripts/run_pipeline_once.py https://opportunitiescorners.com --max-links 25
 ```
 
+Sitemap-driven batch ingestion:
+
+```bash
+make run-sitemap-batch \
+  SITEMAP_URL=https://opportunitiescorners.com/sitemap_index.xml \
+  ARGS="--target-accepted 120 --max-sitemaps 12 --max-links-per-run 80"
+```
+
 Location backfill for existing rows:
 
 ```bash
