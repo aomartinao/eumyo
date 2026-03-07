@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 from hashlib import sha256
 from html.parser import HTMLParser
 from typing import Callable
+from xml.etree import ElementTree
 from urllib.parse import urljoin, urlparse
 
 import httpx
@@ -40,6 +41,25 @@ class _AnchorParser(HTMLParser):
         for key, value in attrs:
             if key == "href" and value:
                 self.links.append(value)
+
+
+def _extract_sitemap_links(xml_text: str, max_links: int) -> list[str]:
+    try:
+        root = ElementTree.fromstring(xml_text)
+    except ElementTree.ParseError:
+        return []
+
+    namespace = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+    values: list[str] = []
+
+    for tag in ("sm:url/sm:loc", "sm:sitemap/sm:loc"):
+        for node in root.findall(tag, namespace):
+            if node.text and node.text.strip():
+                values.append(node.text.strip().rstrip("/"))
+                if len(values) >= max_links:
+                    return values
+
+    return values
 
 
 def normalize_source_url(url: str) -> str:
@@ -85,6 +105,33 @@ def extract_candidate_links(
     return deduped
 
 
+def extract_candidate_links_from_response(
+    base_url: str,
+    body: str,
+    content_type: str | None,
+    max_links: int = 100,
+    source_config: SourceConfig | None = None,
+) -> list[str]:
+    normalized_content_type = (content_type or "").lower()
+    if "xml" in normalized_content_type or base_url.endswith(".xml"):
+        raw_links = _extract_sitemap_links(body, max_links=max_links)
+        if raw_links:
+            filtered: list[str] = []
+            seen: set[str] = set()
+            for link in raw_links:
+                if source_config is not None and not source_config.allows_url(link):
+                    continue
+                if link in seen:
+                    continue
+                seen.add(link)
+                filtered.append(link)
+                if len(filtered) >= max_links:
+                    break
+            return filtered
+
+    return extract_candidate_links(base_url, body, max_links=max_links, source_config=source_config)
+
+
 def crawl_source(
     source_url: str,
     fetcher: Callable[[str], httpx.Response] | None = None,
@@ -106,5 +153,10 @@ def crawl_source(
         fetched_at=datetime.now(UTC),
         http_status=response.status_code,
         checksum=sha256(body.encode("utf-8")).hexdigest(),
-        discovered_links=extract_candidate_links(normalized_source, body, source_config=source_config),
+        discovered_links=extract_candidate_links_from_response(
+            normalized_source,
+            body,
+            response.headers.get("content-type"),
+            source_config=source_config,
+        ),
     )
