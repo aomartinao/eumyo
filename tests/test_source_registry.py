@@ -24,6 +24,30 @@ def test_registry_lookup() -> None:
     assert source.name == "EU Youth Hacks"
 
 
+def test_registry_matches_url_and_applies_url_policy() -> None:
+    registry = SourceRegistry.model_validate(
+        {
+            "version": 1,
+            "sources": [
+                {
+                    "key": "opportunity-source",
+                    "name": "Opportunity Source",
+                    "homepage_url": "https://example.org",
+                    "allow_domains": ["example.org"],
+                    "allow_url_patterns": [r"/programs/"],
+                    "deny_url_patterns": [r"/privacy"],
+                }
+            ],
+        }
+    )
+
+    source = registry.match_for_url("https://example.org/programs/demo")
+    assert source is not None
+    assert source.allows_url("https://example.org/programs/demo") is True
+    assert source.allows_url("https://example.org/privacy") is False
+    assert source.allows_url("https://other.example/programs/demo") is False
+
+
 def test_registry_rejects_duplicate_keys() -> None:
     registry = SourceRegistry.model_validate(
         {

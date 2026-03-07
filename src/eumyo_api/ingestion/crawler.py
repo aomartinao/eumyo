@@ -9,6 +9,8 @@ from urllib.parse import urljoin, urlparse
 
 import httpx
 
+from eumyo_api.ingestion.source_registry import SourceConfig
+
 DEFAULT_REQUEST_HEADERS = {
     "User-Agent": (
         "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
@@ -49,7 +51,12 @@ def normalize_source_url(url: str) -> str:
     return parsed.geturl().rstrip("/")
 
 
-def extract_candidate_links(base_url: str, html: str, max_links: int = 100) -> list[str]:
+def extract_candidate_links(
+    base_url: str,
+    html: str,
+    max_links: int = 100,
+    source_config: SourceConfig | None = None,
+) -> list[str]:
     parser = _AnchorParser()
     parser.feed(html)
 
@@ -61,6 +68,9 @@ def extract_candidate_links(base_url: str, html: str, max_links: int = 100) -> l
         parsed = urlparse(full)
 
         if parsed.scheme not in {"http", "https"}:
+            continue
+
+        if source_config is not None and not source_config.allows_url(full):
             continue
 
         if full in seen:
@@ -78,6 +88,7 @@ def extract_candidate_links(base_url: str, html: str, max_links: int = 100) -> l
 def crawl_source(
     source_url: str,
     fetcher: Callable[[str], httpx.Response] | None = None,
+    source_config: SourceConfig | None = None,
 ) -> CrawlResult:
     normalized_source = normalize_source_url(source_url)
 
@@ -95,5 +106,5 @@ def crawl_source(
         fetched_at=datetime.now(UTC),
         http_status=response.status_code,
         checksum=sha256(body.encode("utf-8")).hexdigest(),
-        discovered_links=extract_candidate_links(normalized_source, body),
+        discovered_links=extract_candidate_links(normalized_source, body, source_config=source_config),
     )

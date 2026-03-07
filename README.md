@@ -1,102 +1,159 @@
 # EUMYO
 
-AI-powered opportunity landscape mapping for youth opportunities across Europe.
+EUMYO maps youth opportunities across Europe and adjacent global ecosystems relevant to young people in science, innovation, technology, STEM, and entrepreneurship.
 
-## What is in this repo
+The current MVP does three things end-to-end:
+- crawls and extracts opportunity candidates from public web sources,
+- normalizes and stores them in Postgres,
+- exposes them through a FastAPI backend and a Next.js map/list UI.
 
-- `docs/swarm-operating-protocol.md`: Multi-agent execution protocol.
-- `docs/branching-and-worktrees.md`: Branch, worktree, and merge rules.
-- `templates/handoff-template.md`: Required handoff format between agents.
-- `templates/issue-template.md`: Linear issue implementation checklist.
-- `scripts/bootstrap_private_repo.sh`: Private GitHub repo bootstrap helper.
-- `.github/workflows/`: CI, security scanning, and CodeQL workflows.
-- `.github/workflows/vercel-deploy.yml`: Automatic Vercel preview + production deploys for frontend.
-- `.github/CODEOWNERS`: Default code ownership and review routing.
-- `.github/pull_request_template.md`: PR checklist with quality and security gates.
+## Product scope
+
+EUMYO is designed to build an opportunity landscape map, not just a directory.
+The target output is a browsable, filterable, quality-controlled dataset of programs such as:
+- hackathons
+- mentoring programs
+- grants
+- competitions
+- courses and bootcamps
+- conferences
+- fellowships
+- volunteer and training programs
+
+## Current architecture
+
+High-level flow:
+1. crawler discovers candidate links from a source homepage
+2. source-specific policy filters drop obvious junk before fetch
+3. extractor pulls structured fields from HTML
+4. validator enforces schema and relevance gates
+5. geo resolver assigns opportunity location and coordinates
+6. sink upserts records into Postgres
+7. API serves normalized opportunities to the frontend
+8. frontend renders filters, list, details, and map markers
+
+Core stack:
+- backend: FastAPI
+- frontend: Next.js App Router
+- database: PostgreSQL
+- ingestion: Python crawler/extraction pipeline
+- CI/security: GitHub Actions, CodeQL, secret scanning, branch guards
+- frontend hosting: native Vercel GitHub integration
+
+## Repo layout
+
+- [src/eumyo_api](/Users/mho/clauding/eumyo/src/eumyo_api): backend API, ingestion, validation, geo, review queue
+- [frontend](/Users/mho/clauding/eumyo/frontend): Next.js frontend
+- [db/migrations](/Users/mho/clauding/eumyo/db/migrations): SQL schema
+- [scripts](/Users/mho/clauding/eumyo/scripts): local dev and operational scripts
+- [docs](/Users/mho/clauding/eumyo/docs): architecture, runbooks, research notes
+- [.github/workflows](/Users/mho/clauding/eumyo/.github/workflows): CI, security, CodeQL, branch guardrails
 
 ## Quick start
 
-```bash
-./scripts/bootstrap_private_repo.sh
-```
-
-This initializes git (if needed), creates a private GitHub repository, sets `origin`, and pushes `main`.
-
-## API local run
+### 1. Install dependencies
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
-./scripts/dev_api.sh
+cd frontend && npm install && cd ..
 ```
 
-Open `http://localhost:8000/docs` for the OpenAPI UI.
+### 2. Start local infrastructure
 
-## MVP local run (GUI)
+```bash
+make infra-up
+```
 
-Create `.env` first (optional but recommended for admin token tests):
+### 3. Configure environment
 
 ```bash
 cp .env.example .env
 ```
 
-Then run both API + frontend:
+Important variables:
+- `DATABASE_URL`
+- `EUMYO_USE_POSTGRES=1`
+- `EUMYO_API_TOKENS` for admin/reviewer endpoints
+- `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` for Google basemap tiles
+- `EUMYO_API_BASE_URL` for frontend-to-backend routing outside local dev
+
+### 4. Run the MVP locally
 
 ```bash
 make dev-mvp
 ```
 
-Open `http://localhost:3000/mvp-test`.
+Open:
+- [http://localhost:3000/](http://localhost:3000/) for the map UI
+- [http://localhost:3000/mvp-test](http://localhost:3000/mvp-test) for the test console
+- [http://localhost:8000/docs](http://localhost:8000/docs) for FastAPI docs
 
-For real basemap tiles on landing page map, set Google Maps key:
+## Ingestion workflow
 
-```bash
-NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=your_key_here
-```
-
-## Vercel deployment
-
-Automatic frontend deploy from GitHub Actions is configured in `.github/workflows/vercel-deploy.yml`.
-
-Setup guide: `docs/runbooks/vercel-deploy.md`
-
-## End-to-end pipeline run
+One-off crawl + extraction run:
 
 ```bash
 source .venv/bin/activate
-./scripts/run_pipeline_once.py https://example.org --max-links 20 --country CZ --city Prague
+./scripts/run_pipeline_once.py https://opportunitiescorners.com --max-links 25
 ```
 
-If `DATABASE_URL` is set, pipeline outputs are upserted into Postgres; otherwise it uses an in-memory sink.
-
-## Admin API auth
-
-Admin review endpoints under `/api/v1/admin/review-items` require bearer auth.
-
-Set tokens in `.env`:
+Location backfill for existing rows:
 
 ```bash
-EUMYO_API_TOKENS=admin-token:admin,reviewer-token:reviewer
+make backfill-locations
 ```
 
-- `reviewer` can list review items.
-- `admin` can list, approve, and reject review items.
+What now happens before a row is accepted:
+- source adapter rules restrict which URLs are even considered
+- blocked pages like policy/category/about pages are rejected
+- source-specific keyword policies reduce low-relevance pages
+- schema validation checks title, summary, type, age range, and deadlines
+- opportunity location is resolved from opportunity text, not source location
 
-## Swarm worktrees
+## Deployment
 
-```bash
-# Bootstrap 7-agent worktrees
-./scripts/bootstrap_swarm_worktrees.sh
+Frontend deployment uses native Vercel integration.
 
-# Check status
-./scripts/swarm_worktree_status.sh
+Setup summary:
+1. Import the GitHub repository into Vercel.
+2. Set the project root to `frontend/`.
+3. Add Vercel environment variables:
+   - `EUMYO_API_BASE_URL`
+   - `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` (optional)
+4. Vercel will create preview deployments for PRs and production deployments for `main` automatically.
 
-# Tear down
-./scripts/teardown_swarm_worktrees.sh
-```
+Detailed guide:
+- [docs/runbooks/vercel-deploy.md](/Users/mho/clauding/eumyo/docs/runbooks/vercel-deploy.md)
 
-## Branch policy note
+## Documentation map
 
-GitHub branch protection/rulesets for private repositories are not available on the current plan.
-Use PR-only flow with `codex/*` branches and keep `main` pushes restricted by team practice.
+- [docs/architecture.md](/Users/mho/clauding/eumyo/docs/architecture.md)
+- [docs/ingestion-quality.md](/Users/mho/clauding/eumyo/docs/ingestion-quality.md)
+- [docs/relevance-evaluation-research.md](/Users/mho/clauding/eumyo/docs/relevance-evaluation-research.md)
+- [docs/runbooks/local-infra-stack.md](/Users/mho/clauding/eumyo/docs/runbooks/local-infra-stack.md)
+- [docs/swarm-operating-protocol.md](/Users/mho/clauding/eumyo/docs/swarm-operating-protocol.md)
+- [docs/branching-and-worktrees.md](/Users/mho/clauding/eumyo/docs/branching-and-worktrees.md)
+
+## Development rules
+
+- work on `codex/*` branches only
+- merge through PRs only
+- do not push directly to `main`
+- keep backend contract changes covered by tests
+- keep frontend behavior validated with `npm run build`
+
+## Current limitations
+
+- extraction is still heuristic-first, not model-first
+- source adapters currently cover only a small set of public sources
+- quality scoring exists, but a learned relevance ranker is not yet in place
+- deduplication is still lightweight and should become cluster-based over time
+
+## Suggested next technical priorities
+
+1. add more curated source adapters and a source quality score
+2. introduce a learned relevance classifier with abstain thresholds
+3. build a labeled evaluation set for precision-oriented ingestion QA
+4. strengthen deduplication and canonical opportunity clustering
